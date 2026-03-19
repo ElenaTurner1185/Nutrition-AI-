@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f0e0c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Нутрициолог">
+<title>Нутрициолог · AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital@0;1&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #0c0b09;
+  --s1:       #161410;
+  --s2:       #1e1c17;
+  --s3:       #26231c;
+  --border:   rgba(255,255,255,0.07);
+  --border2:  rgba(255,255,255,0.13);
+  --text:     #ede8de;
+  --muted:    #7a7568;
+  --muted2:   #a09890;
+  --gold:     #c9a96e;
+  --gold2:    #a37c48;
+  --green:    #6ebd8c;
+  --blue:     #6aaec9;
+  --red:      #c97a6e;
+  --amber:    #c9a96e;
+  --nav-h:    64px;
+  --safe-b:   env(safe-area-inset-bottom, 0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg)}
+body{font-family:'Inter',sans-serif;color:var(--text);font-size:15px;line-height:1.5}
+.serif{font-family:'Playfair Display',serif}
+
+/* ─── SCREENS ───────────────────────────────────────────────── */
+.screen{
+  position:fixed;inset:0;bottom:calc(var(--nav-h) + var(--safe-b));
+  overflow-y:auto;overflow-x:hidden;
+  transition:opacity 0.2s,transform 0.2s;
+  display:none;
+}
+.screen.active{display:block}
+.screen-pad{padding:24px 20px 32px}
+
+/* ─── BOTTOM NAV ────────────────────────────────────────────── */
+#nav{
+  position:fixed;bottom:0;left:0;right:0;
+  height:calc(var(--nav-h) + var(--safe-b));
+  padding-bottom:var(--safe-b);
+  background:rgba(14,13,10,0.96);
+  backdrop-filter:blur(20px);
+  border-top:1px solid var(--border);
+  display:flex;z-index:100;
+}
+.nav-btn{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:4px;cursor:pointer;border:none;background:none;color:var(--muted);
+  font-size:11px;font-family:'Inter',sans-serif;font-weight:500;
+  letter-spacing:0.3px;transition:color 0.15s;padding:0;
+}
+.nav-btn.active{color:var(--gold)}
+.nav-ico{font-size:20px;line-height:1}
+
+/* ─── CAMERA SCREEN ─────────────────────────────────────────── */
+.cam-hero{
+  display:flex;flex-direction:column;align-items:center;
+  padding:32px 20px 20px;min-height:calc(100vh - var(--nav-h) - var(--safe-b));
+}
+.cam-logo{text-align:center;margin-bottom:32px}
+.cam-logo-title{font-family:'Playfair Display',serif;font-size:26px;color:var(--gold);letter-spacing:-0.3px}
+.cam-logo-sub{font-size:12px;color:var(--muted);margin-top:2px}
+
+/* Upload Zone */
+.upload-zone{
+  width:100%;border:1.5px dashed var(--border2);border-radius:20px;
+  background:var(--s1);padding:48px 24px;text-align:center;
+  cursor:pointer;position:relative;transition:border-color 0.2s,background 0.2s;
+}
+.upload-zone.drag{border-color:var(--gold);background:rgba(201,169,110,0.05)}
+.upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.upload-ico{font-size:48px;margin-bottom:16px}
+.upload-title{font-size:17px;font-weight:500;color:var(--text);margin-bottom:6px}
+.upload-sub{font-size:13px;color:var(--muted);line-height:1.6}
+.cam-btn{
+  margin-top:16px;display:inline-flex;align-items:center;gap:8px;
+  background:var(--gold);color:#1a1612;border:none;border-radius:12px;
+  padding:13px 28px;font-size:15px;font-weight:600;font-family:'Inter',sans-serif;
+  cursor:pointer;transition:background 0.2s;
+}
+.cam-btn:hover{background:#d4b878}
+
+/* Preview */
+.preview-wrap{width:100%;position:relative;margin-bottom:16px}
+.preview-img{width:100%;max-height:300px;object-fit:cover;border-radius:16px;display:block;border:1px solid var(--border)}
+.preview-clear{
+  position:absolute;top:10px;right:10px;width:32px;height:32px;
+  background:rgba(0,0,0,0.7);border:1px solid var(--border2);
+  border-radius:50%;color:var(--muted2);font-size:16px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;border:none;
+}
+
+/* Analyze btn */
+.analyze-btn{
+  width:100%;padding:16px;background:var(--gold);color:#1a1612;
+  border:none;border-radius:14px;font-size:16px;font-weight:600;
+  font-family:'Inter',sans-serif;cursor:pointer;transition:0.2s;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.analyze-btn:disabled{background:var(--s3);color:var(--muted);cursor:not-allowed}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{animation:spin 0.8s linear infinite;display:inline-block}
+
+/* ─── RESULT CARD ───────────────────────────────────────────── */
+.result-card{
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:20px;padding:22px;margin-top:20px;
+}
+.result-head{margin-bottom:16px}
+.result-name{font-family:'Playfair Display',serif;font-size:22px;color:var(--gold);margin-bottom:4px}
+.result-desc{font-size:13px;color:var(--muted2);line-height:1.5;margin-bottom:6px}
+.conf-badge{
+  display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:500;
+  padding:3px 9px;border-radius:20px;
+}
+.conf-high{background:rgba(110,189,140,0.15);color:var(--green)}
+.conf-med{background:rgba(201,169,110,0.15);color:var(--gold)}
+.conf-low{background:rgba(201,122,110,0.15);color:var(--red)}
+
+/* Stat rows */
+.stat-rows{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+.stat-box{background:var(--s2);border-radius:12px;padding:14px 14px 12px}
+.stat-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.7px;margin-bottom:4px}
+.stat-val{font-size:26px;font-weight:300;color:var(--text);line-height:1}
+.stat-unit{font-size:12px;color:var(--muted)}
+.stat-box.kcal .stat-val{color:var(--gold);font-size:30px}
+.stat-box.prot .stat-val{color:var(--green)}
+.stat-box.fat  .stat-val{color:var(--red)}
+.stat-box.carb .stat-val{color:var(--blue)}
+
+/* Weight/Liquid rows */
+.info-row{
+  display:flex;align-items:center;gap:10px;
+  border-radius:10px;padding:10px 13px;margin-bottom:9px;
+}
+.info-row.weight{background:rgba(201,169,110,0.07);border:1px solid rgba(201,169,110,0.15)}
+.info-row.liquid{background:rgba(106,174,201,0.07);border:1px solid rgba(106,174,201,0.15)}
+.info-ico{font-size:17px}
+.info-text{font-size:13px;flex:1}
+.info-row.weight .info-text{color:var(--gold)}
+.info-row.liquid .info-text{color:var(--blue)}
+.info-val{font-size:16px;font-weight:600}
+.info-row.weight .info-val{color:var(--gold)}
+.info-row.liquid .info-val{color:var(--blue)}
+
+/* Macro bars */
+.bars{margin:14px 0}
+.bar-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.bar-lbl{font-size:12px;color:var(--muted);width:72px;flex-shrink:0}
+.bar-track{flex:1;height:4px;background:var(--s3);border-radius:2px;overflow:hidden}
+.bar-fill{height:100%;border-radius:2px;transition:width 0.5s ease}
+.bar-fill.p{background:var(--green)}
+.bar-fill.f{background:var(--red)}
+.bar-fill.c{background:var(--blue)}
+.bar-num{font-size:12px;color:var(--muted);width:36px;text-align:right;flex-shrink:0}
+
+/* Notes */
+.result-notes{
+  font-size:12px;color:var(--muted);line-height:1.5;
+  border-top:1px solid var(--border);padding-top:12px;margin-top:4px;
+}
+
+/* Correction banner */
+.correction-banner{
+  background:rgba(201,169,110,0.08);border:1px solid rgba(201,169,110,0.2);
+  border-radius:10px;padding:10px 13px;margin-bottom:12px;
+  font-size:12px;color:var(--gold);line-height:1.5;display:none;
+}
+
+/* Edit btn */
+.edit-btn{
+  width:100%;padding:13px;background:transparent;
+  color:var(--gold);border:1px solid var(--gold2);
+  border-radius:12px;font-size:14px;font-weight:500;
+  font-family:'Inter',sans-serif;cursor:pointer;margin-top:14px;transition:0.2s;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.edit-btn:hover{background:rgba(201,169,110,0.08)}
+
+/* Add btn */
+.add-btn{
+  width:100%;padding:14px;background:var(--s2);
+  color:var(--text);border:1px solid var(--border2);
+  border-radius:12px;font-size:14px;font-weight:500;
+  font-family:'Inter',sans-serif;cursor:pointer;margin-top:10px;transition:0.2s;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.add-btn:hover{background:var(--s3)}
+
+/* Disclaimer */
+.disclaimer{text-align:center;font-size:11px;color:var(--muted);margin-top:12px;padding-top:12px;border-top:1px solid var(--border);line-height:1.6}
+
+/* Error */
+.error-box{
+  background:rgba(201,122,110,0.1);border:1px solid rgba(201,122,110,0.25);
+  border-radius:12px;padding:14px;margin-top:16px;font-size:13px;
+  color:var(--red);line-height:1.5;
+}
+
+/* ─── EDIT MODAL ────────────────────────────────────────────── */
+#edit-modal{
+  position:fixed;inset:0;z-index:200;
+  background:rgba(0,0,0,0.6);backdrop-filter:blur(6px);
+  display:none;align-items:flex-end;
+}
+#edit-modal.open{display:flex}
+.edit-sheet{
+  background:var(--s1);border-radius:24px 24px 0 0;
+  padding:24px 20px;padding-bottom:calc(24px + var(--safe-b));
+  width:100%;max-height:90vh;overflow-y:auto;
+  border:1px solid var(--border2);border-bottom:none;
+}
+.edit-handle{width:36px;height:4px;background:var(--border2);border-radius:2px;margin:0 auto 20px}
+.edit-title{font-family:'Playfair Display',serif;font-size:20px;color:var(--gold);margin-bottom:6px}
+.edit-sub{font-size:12px;color:var(--muted);margin-bottom:20px;line-height:1.5}
+.edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field.full{grid-column:1/-1}
+.field label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.7px;font-weight:500}
+.field input,.field textarea{
+  background:var(--s2);border:1px solid var(--border2);
+  border-radius:10px;padding:11px 13px;font-size:15px;
+  color:var(--text);font-family:'Inter',sans-serif;
+  outline:none;transition:border-color 0.15s;
+}
+.field input:focus,.field textarea:focus{border-color:var(--gold)}
+.field textarea{resize:none;height:70px;line-height:1.4}
+.edit-save-btn{
+  width:100%;padding:15px;background:var(--gold);color:#1a1612;
+  border:none;border-radius:13px;font-size:15px;font-weight:600;
+  font-family:'Inter',sans-serif;cursor:pointer;transition:0.2s;margin-bottom:10px;
+}
+.edit-save-btn:hover{background:#d4b878}
+.edit-cancel-btn{
+  width:100%;padding:13px;background:transparent;color:var(--muted);
+  border:none;font-size:14px;font-family:'Inter',sans-serif;cursor:pointer;
+}
+
+/* ─── DIARY SCREEN ──────────────────────────────────────────── */
+.diary-header{margin-bottom:20px}
+.diary-title{font-family:'Playfair Display',serif;font-size:24px;color:var(--text)}
+.diary-date{font-size:13px;color:var(--muted);margin-top:2px}
+
+/* Daily totals */
+.totals-card{
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:18px;padding:20px;margin-bottom:20px;
+}
+.totals-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.7px;margin-bottom:14px}
+.totals-cal{font-family:'Playfair Display',serif;font-size:44px;color:var(--gold);line-height:1}
+.totals-cal-sub{font-size:12px;color:var(--muted);margin-bottom:16px}
+.totals-rows{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.totals-row{background:var(--s2);border-radius:10px;padding:10px 12px}
+.totals-row-lbl{font-size:11px;color:var(--muted);margin-bottom:2px}
+.totals-row-val{font-size:16px;font-weight:500}
+.totals-row-val.p{color:var(--green)}
+.totals-row-val.f{color:var(--red)}
+.totals-row-val.c{color:var(--blue)}
+.totals-row-val.w{color:var(--blue);opacity:.8}
+
+/* Water progress */
+.water-bar-wrap{margin-top:12px}
+.water-bar-top{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:5px}
+.water-bar-track{height:6px;background:var(--s3);border-radius:3px;overflow:hidden}
+.water-bar-fill{height:100%;background:var(--blue);border-radius:3px;transition:width 0.5s}
+
+/* Meal items */
+.meals-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.7px;margin-bottom:12px}
+.meal-item{
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:14px;padding:14px;margin-bottom:10px;
+  display:flex;gap:12px;align-items:flex-start;position:relative;
+}
+.meal-thumb{width:52px;height:52px;border-radius:9px;object-fit:cover;flex-shrink:0;border:1px solid var(--border)}
+.meal-info{flex:1;min-width:0}
+.meal-name{font-size:14px;font-weight:500;color:var(--text);margin-bottom:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meal-time{font-size:11px;color:var(--muted);margin-bottom:7px}
+.pills{display:flex;gap:5px;flex-wrap:wrap}
+.pill{font-size:11px;font-weight:500;padding:2px 7px;border-radius:20px}
+.pill.k{background:rgba(201,169,110,0.15);color:var(--gold)}
+.pill.p{background:rgba(110,189,140,0.12);color:var(--green)}
+.pill.f{background:rgba(201,122,110,0.12);color:var(--red)}
+.pill.c{background:rgba(106,174,201,0.12);color:var(--blue)}
+.pill.w{background:rgba(106,174,201,0.1);color:var(--blue)}
+.pill.edited{background:rgba(201,169,110,0.08);color:var(--muted2);font-style:italic}
+.meal-del{
+  position:absolute;top:10px;right:10px;
+  background:none;border:none;color:var(--muted);font-size:17px;cursor:pointer;padding:4px;
+}
+
+.empty{text-align:center;padding:52px 20px;color:var(--muted)}
+.empty-ico{font-size:40px;margin-bottom:12px}
+.empty-text{font-size:14px;line-height:1.7}
+
+/* ─── HISTORY SCREEN ────────────────────────────────────────── */
+.hist-title{font-family:'Playfair Display',serif;font-size:24px;color:var(--text);margin-bottom:4px}
+.hist-sub{font-size:13px;color:var(--muted);margin-bottom:20px}
+
+/* Correction items */
+.corr-card{
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:14px;padding:14px;margin-bottom:10px;
+}
+.corr-food{font-size:14px;font-weight:500;color:var(--text);margin-bottom:6px}
+.corr-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;background:rgba(201,169,110,0.12);color:var(--gold);padding:2px 8px;border-radius:20px;font-weight:500;margin-bottom:8px}
+.corr-compare{display:grid;grid-template-columns:1fr 20px 1fr;gap:4px;align-items:center;font-size:12px}
+.corr-old{color:var(--muted);text-decoration:line-through}
+.corr-arrow{color:var(--muted);text-align:center}
+.corr-new{color:var(--green);font-weight:500}
+
+/* ─── SETTINGS SCREEN ───────────────────────────────────────── */
+.settings-title{font-family:'Playfair Display',serif;font-size:24px;color:var(--text);margin-bottom:4px}
+.settings-sub{font-size:13px;color:var(--muted);margin-bottom:24px}
+.setting-section{margin-bottom:28px}
+.setting-section-title{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.7px;margin-bottom:12px}
+.setting-card{background:var(--s1);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.setting-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 16px;border-bottom:1px solid var(--border);
+}
+.setting-row:last-child{border-bottom:none}
+.setting-row-info{flex:1}
+.setting-row-label{font-size:14px;color:var(--text)}
+.setting-row-sub{font-size:12px;color:var(--muted);margin-top:1px}
+.setting-input{
+  background:var(--s2);border:1px solid var(--border2);border-radius:8px;
+  padding:7px 10px;font-size:14px;color:var(--text);font-family:'Inter',sans-serif;
+  outline:none;width:80px;text-align:center;
+}
+.setting-btn{
+  background:var(--s2);border:1px solid var(--border2);border-radius:8px;
+  padding:7px 14px;font-size:13px;color:var(--text);font-family:'Inter',sans-serif;
+  cursor:pointer;transition:0.2s;
+}
+.setting-btn:hover{background:var(--s3)}
+.setting-btn.danger{color:var(--red);border-color:rgba(201,122,110,0.2)}
+.install-card{
+  background:rgba(201,169,110,0.07);border:1px solid rgba(201,169,110,0.2);
+  border-radius:14px;padding:18px;margin-bottom:20px;
+}
+.install-title{font-size:15px;font-weight:500;color:var(--gold);margin-bottom:8px}
+.install-steps{font-size:13px;color:var(--muted2);line-height:1.8}
+.install-steps b{color:var(--gold);font-weight:500}
+
+/* ─── TOAST ─────────────────────────────────────────────────── */
+#toast{
+  position:fixed;bottom:calc(var(--nav-h) + var(--safe-b) + 12px);
+  left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--s3);border:1px solid var(--border2);
+  border-radius:20px;padding:10px 18px;font-size:13px;color:var(--text);
+  z-index:300;opacity:0;transition:opacity 0.2s,transform 0.2s;pointer-events:none;white-space:nowrap;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* Scroll */
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+</style>
+</head>
+<body>
+
+<!-- ═══ CAMERA SCREEN ═══════════════════════════════════════════════ -->
+<div id="screen-cam" class="screen active">
+  <div class="cam-hero">
+    <div class="cam-logo">
+      <div class="cam-logo-title serif">Нутрициолог</div>
+      <div class="cam-logo-sub">AI · Beta · v0.2</div>
+    </div>
+
+    <div id="upload-zone" class="upload-zone" style="width:100%">
+      <input type="file" id="file-input" accept="image/*">
+      <div class="upload-ico">📷</div>
+      <div class="upload-title">Сфотографируй еду</div>
+      <div class="upload-sub">Нажми, чтобы выбрать фото<br>или перетащи сюда</div>
+    </div>
+    <button class="cam-btn" onclick="document.getElementById('file-input').click()">
+      📸 Открыть камеру
+    </button>
+
+    <div id="preview-section" style="display:none;width:100%;margin-top:4px">
+      <div class="preview-wrap">
+        <img id="preview-img" class="preview-img" src="" alt="">
+        <button class="preview-clear" id="preview-clear">✕</button>
+      </div>
+      <button class="analyze-btn" id="analyze-btn">
+        <span>🔍</span> Анализировать
+      </button>
+    </div>
+
+    <div id="correction-banner" class="correction-banner"></div>
+    <div id="result-area" style="width:100%"></div>
+  </div>
+</div>
+
+<!-- ═══ DIARY SCREEN ════════════════════════════════════════════════ -->
+<div id="screen-diary" class="screen">
+  <div class="screen-pad">
+    <div class="diary-header">
+      <div class="diary-title serif">Дневник</div>
+      <div class="diary-date" id="diary-date"></div>
+    </div>
+    <div class="totals-card">
+      <div class="totals-label">Итого сегодня</div>
+      <div class="totals-cal" id="t-cal">0</div>
+      <div class="totals-cal-sub">ккал</div>
+      <div class="totals-rows">
+        <div class="totals-row"><div class="totals-row-lbl">Белки</div><div class="totals-row-val p" id="t-p">0 г</div></div>
+        <div class="totals-row"><div class="totals-row-lbl">Жиры</div><div class="totals-row-val f" id="t-f">0 г</div></div>
+        <div class="totals-row"><div class="totals-row-lbl">Углеводы</div><div class="totals-row-val c" id="t-c">0 г</div></div>
+        <div class="totals-row"><div class="totals-row-lbl">Жидкость</div><div class="totals-row-val w" id="t-w">0 мл</div></div>
+      </div>
+      <div class="water-bar-wrap">
+        <div class="water-bar-top"><span>Вода</span><span id="t-w-label">0 / 2000 мл</span></div>
+        <div class="water-bar-track"><div class="water-bar-fill" id="t-w-bar" style="width:0%"></div></div>
+      </div>
+    </div>
+    <div class="meals-label">Приёмы пищи</div>
+    <div id="meal-list"></div>
+  </div>
+</div>
+
+<!-- ═══ HISTORY SCREEN ══════════════════════════════════════════════ -->
+<div id="screen-hist" class="screen">
+  <div class="screen-pad">
+    <div class="hist-title serif">Обучение AI</div>
+    <div class="hist-sub">Запомненные исправления улучшают точность</div>
+    <div id="corr-list"></div>
+  </div>
+</div>
+
+<!-- ═══ SETTINGS SCREEN ═════════════════════════════════════════════ -->
+<div id="screen-set" class="screen">
+  <div class="screen-pad">
+    <div class="settings-title serif">Настройки</div>
+    <div class="settings-sub">Персонализация и данные</div>
+
+    <div class="install-card">
+      <div class="install-title">📱 Установить на телефон</div>
+      <div class="install-steps">
+        <b>Android (Chrome):</b> меню ⋮ → «Добавить на главный экран»<br>
+        <b>iPhone (Safari):</b> кнопка «Поделиться» → «На экран Домой»<br>
+        <b>После установки</b> — работает как обычное приложение
+      </div>
+    </div>
+
+    <div class="setting-section">
+      <div class="setting-section-title">Цели питания</div>
+      <div class="setting-card">
+        <div class="setting-row">
+          <div class="setting-row-info">
+            <div class="setting-row-label">Калории/день</div>
+            <div class="setting-row-sub">Целевое потребление</div>
+          </div>
+          <input class="setting-input" id="goal-cal" type="number" placeholder="2000">
+        </div>
+        <div class="setting-row">
+          <div class="setting-row-info">
+            <div class="setting-row-label">Вода/день (мл)</div>
+            <div class="setting-row-sub">Дневная норма жидкости</div>
+          </div>
+          <input class="setting-input" id="goal-water" type="number" placeholder="2000">
+        </div>
+        <div class="setting-row">
+          <div class="setting-row-info">
+            <div class="setting-row-label">Белки/день (г)</div>
+          </div>
+          <input class="setting-input" id="goal-protein" type="number" placeholder="120">
+        </div>
+      </div>
+    </div>
+
+    <div class="setting-section">
+      <div class="setting-section-title">Данные</div>
+      <div class="setting-card">
+        <div class="setting-row">
+          <div class="setting-row-info">
+            <div class="setting-row-label">Запомненных исправлений</div>
+            <div class="setting-row-sub" id="corr-count">0 правил обучения</div>
+          </div>
+          <button class="setting-btn danger" onclick="clearCorrections()">Очистить</button>
+        </div>
+        <div class="setting-row">
+          <div class="setting-row-info">
+            <div class="setting-row-label">Дневник сегодня</div>
+            <div class="setting-row-sub" id="meal-count">0 приёмов</div>
+          </div>
+          <button class="setting-btn danger" onclick="clearToday()">Сбросить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ BOTTOM NAV ════════════════════════════════════════════════ -->
+<div id="nav">
+  <button class="nav-btn active" data-screen="cam" onclick="showScreen('cam',this)">
+    <span class="nav-ico">📷</span>Анализ
+  </button>
+  <button class="nav-btn" data-screen="diary" onclick="showScreen('diary',this)">
+    <span class="nav-ico">📋</span>Дневник
+  </button>
+  <button class="nav-btn" data-screen="hist" onclick="showScreen('hist',this)">
+    <span class="nav-ico">🧠</span>Обучение
+  </button>
+  <button class="nav-btn" data-screen="set" onclick="showScreen('set',this)">
+    <span class="nav-ico">⚙</span>Настройки
+  </button>
+</div>
+
+<!-- ═══ EDIT MODAL ════════════════════════════════════════════════ -->
+<div id="edit-modal">
+  <div class="edit-sheet">
+    <div class="edit-handle"></div>
+    <div class="edit-title serif">Исправить значения</div>
+    <div class="edit-sub">Данные сохранятся. AI запомнит твои поправки<br>и будет точнее в следующий раз. 🧠</div>
+    <div class="edit-grid">
+      <div class="field full">
+        <label>Название блюда</label>
+        <input id="e-name" type="text" placeholder="Название">
+      </div>
+      <div class="field">
+        <label>Калории (ккал)</label>
+        <input id="e-cal" type="number" placeholder="0">
+      </div>
+      <div class="field">
+        <label>Вес (г)</label>
+        <input id="e-weight" type="number" placeholder="0">
+      </div>
+      <div class="field">
+        <label>Белки (г)</label>
+        <input id="e-prot" type="number" placeholder="0">
+      </div>
+      <div class="field">
+        <label>Жиры (г)</label>
+        <input id="e-fat" type="number" placeholder="0">
+      </div>
+      <div class="field">
+        <label>Углеводы (г)</label>
+        <input id="e-carb" type="number" placeholder="0">
+      </div>
+      <div class="field">
+        <label>Жидкость (мл)</label>
+        <input id="e-liq" type="number" placeholder="0">
+      </div>
+      <div class="field full">
+        <label>Заметка (необязательно)</label>
+        <textarea id="e-note" placeholder="Например: домашняя порция обычно 350г"></textarea>
+      </div>
+    </div>
+    <button class="edit-save-btn" onclick="saveEdit()">💾 Сохранить и обучить AI</button>
+    <button class="edit-cancel-btn" onclick="closeEdit()">Отмена</button>
+  </div>
+</div>
+
+<!-- ═══ TOAST ═════════════════════════════════════════════════════ -->
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════════
+let db = null;
+let currentImage = null;       // data URL of selected photo
+let currentResult = null;      // last AI result object
+let editingMealId = null;      // id when editing existing meal in diary
+let meals = [];                // today's meals (loaded from DB)
+let corrections = [];          // learning data (loaded from DB)
+let goals = { cal:2000, water:2000, protein:120 };
+let isEditing = false;         // edit modal is open for AI result vs diary
+
+// ═══════════════════════════════════════════════════════════════════
+// PWA MANIFEST (dynamic blob)
+// ═══════════════════════════════════════════════════════════════════
+(function installManifest(){
+  const m = {
+    name:'Нутрициолог AI', short_name:'Нутрициолог',
+    description:'Персональный AI-нутрициолог: анализ еды по фото',
+    start_url:'.', display:'standalone', background_color:'#0c0b09',
+    theme_color:'#0c0b09', orientation:'portrait',
+    icons:[{src:'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🥗</text></svg>',sizes:'any',type:'image/svg+xml'}]
+  };
+  const blob = new Blob([JSON.stringify(m)],{type:'application/manifest+json'});
+  const link = document.createElement('link');
+  link.rel='manifest'; link.href=URL.createObjectURL(blob);
+  document.head.appendChild(link);
+})();
+
+// ═══════════════════════════════════════════════════════════════════
+// INDEXED DB
+// ═══════════════════════════════════════════════════════════════════
+function openDB(){
+  return new Promise((resolve,reject)=>{
+    const req = indexedDB.open('nutritionDB',2);
+    req.onupgradeneeded = e=>{
+      const d = e.target.result;
+      if(!d.objectStoreNames.contains('meals'))
+        d.createObjectStore('meals',{keyPath:'id'}).createIndex('date','date');
+      if(!d.objectStoreNames.contains('corrections'))
+        d.createObjectStore('corrections',{keyPath:'id'});
+      if(!d.objectStoreNames.contains('settings'))
+        d.createObjectStore('settings',{keyPath:'key'});
+    };
+    req.onsuccess = e=>resolve(e.target.result);
+    req.onerror   = e=>reject(e.target.error);
+  });
+}
+function dbGet(store,key){
+  return new Promise((res,rej)=>{
+    const tx=db.transaction(store,'readonly');
+    const req=tx.objectStore(store).get(key);
+    req.onsuccess=e=>res(e.target.result);
+    req.onerror=e=>rej(e.target.error);
+  });
+}
+function dbPut(store,obj){
+  return new Promise((res,rej)=>{
+    const tx=db.transaction(store,'readwrite');
+    const req=tx.objectStore(store).put(obj);
+    req.onsuccess=e=>res(e.target.result);
+    req.onerror=e=>rej(e.target.error);
+  });
+}
+function dbDelete(store,key){
+  return new Promise((res,rej)=>{
+    const tx=db.transaction(store,'readwrite');
+    const req=tx.objectStore(store).delete(key);
+    req.onsuccess=()=>res();
+    req.onerror=e=>rej(e.target.error);
+  });
+}
+function dbGetAll(store){
+  return new Promise((res,rej)=>{
+    const tx=db.transaction(store,'readonly');
+    const req=tx.objectStore(store).getAll();
+    req.onsuccess=e=>res(e.target.result);
+    req.onerror=e=>rej(e.target.error);
+  });
+}
+function dbClearStore(store){
+  return new Promise((res,rej)=>{
+    const tx=db.transaction(store,'readwrite');
+    const req=tx.objectStore(store).clear();
+    req.onsuccess=()=>res();
+    req.onerror=e=>rej(e.target.error);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════════
+async function init(){
+  db = await openDB();
+  await loadSettings();
+  await loadTodayMeals();
+  await loadCorrections();
+  setupDateLabel();
+  renderDiary();
+  renderHistory();
+  updateSettingsUI();
+}
+function setupDateLabel(){
+  const d=new Date();
+  document.getElementById('diary-date').textContent=
+    d.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
+}
+async function loadSettings(){
+  const saved = await dbGet('settings','goals');
+  if(saved) goals=saved.value;
+  const cal=document.getElementById('goal-cal');
+  const water=document.getElementById('goal-water');
+  const prot=document.getElementById('goal-protein');
+  cal.value=goals.cal||2000;
+  water.value=goals.water||2000;
+  prot.value=goals.protein||120;
+  cal.addEventListener('change',saveGoals);
+  water.addEventListener('change',saveGoals);
+  prot.addEventListener('change',saveGoals);
+}
+async function saveGoals(){
+  goals.cal=+document.getElementById('goal-cal').value||2000;
+  goals.water=+document.getElementById('goal-water').value||2000;
+  goals.protein=+document.getElementById('goal-protein').value||120;
+  await dbPut('settings',{key:'goals',value:goals});
+}
+async function loadTodayMeals(){
+  const all = await dbGetAll('meals');
+  const today = new Date().toDateString();
+  meals = all.filter(m=>new Date(m.date).toDateString()===today);
+}
+async function loadCorrections(){
+  corrections = await dbGetAll('corrections');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// LEARNING SYSTEM
+// ═══════════════════════════════════════════════════════════════════
+function normalize(name){
+  return (name||'').toLowerCase().trim().replace(/\s+/g,' ');
+}
+function findSimilarCorrections(foodName){
+  const q=normalize(foodName);
+  return corrections.filter(c=>{
+    const words=normalize(c.food_name).split(' ');
+    const qwords=q.split(' ');
+    return words.some(w=>w.length>3&&qwords.some(qw=>qw.includes(w)||w.includes(qw)));
+  }).slice(0,5);
+}
+async function saveCorrection(originalResult, correctedResult){
+  const id = 'corr_'+Date.now();
+  const corr = {
+    id,
+    food_name: correctedResult.name,
+    food_name_norm: normalize(correctedResult.name),
+    original: {
+      calories:originalResult.calories,
+      protein:originalResult.protein_g,
+      fat:originalResult.fat_g,
+      carbs:originalResult.carbs_g,
+      weight:originalResult.weight_g,
+      liquid:originalResult.liquid_ml,
+    },
+    corrected: {
+      calories:correctedResult.calories,
+      protein:correctedResult.protein_g,
+      fat:correctedResult.fat_g,
+      carbs:correctedResult.carbs_g,
+      weight:correctedResult.weight_g,
+      liquid:correctedResult.liquid_ml,
+    },
+    timestamp: Date.now(),
+    use_count: 0
+  };
+  // Check for significant correction (>5% difference on any macro)
+  const isSignificant =
+    Math.abs(corr.original.calories - corr.corrected.calories) > corr.original.calories*0.05 ||
+    Math.abs(corr.original.protein  - corr.corrected.protein)  > 3 ||
+    Math.abs(corr.original.fat      - corr.corrected.fat)      > 3 ||
+    Math.abs(corr.original.carbs    - corr.corrected.carbs)    > 5;
+
+  if(isSignificant){
+    await dbPut('corrections',corr);
+    corrections.push(corr);
+    return true;
+  }
+  return false;
+}
+function buildCorrectionContext(foodName){
+  const similar = findSimilarCorrections(foodName);
+  if(!similar.length) return '';
+  return '\n\nКОРРЕКЦИИ ПОЛЬЗОВАТЕЛЯ (учти при оценке):\n'+
+    similar.map(c=>
+      `- "${c.food_name}": AI оценил ${c.original.calories}ккал `+
+      `(Б:${c.original.protein}г Ж:${c.original.fat}г У:${c.original.carbs}г), `+
+      `пользователь исправил на ${c.corrected.calories}ккал `+
+      `(Б:${c.corrected.protein}г Ж:${c.corrected.fat}г У:${c.corrected.carbs}г)`
+    ).join('\n');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// UPLOAD & PREVIEW
+// ═══════════════════════════════════════════════════════════════════
+const fileInput = document.getElementById('file-input');
+const uploadZone= document.getElementById('upload-zone');
+const previewSection=document.getElementById('preview-section');
+const previewImg=document.getElementById('preview-img');
+
+fileInput.addEventListener('change',e=>{
+  const f=e.target.files[0]; if(f) loadFile(f);
+});
+['dragenter','dragover'].forEach(ev=>uploadZone.addEventListener(ev,e=>{e.preventDefault();uploadZone.classList.add('drag')}));
+['dragleave','drop'].forEach(ev=>uploadZone.addEventListener(ev,e=>{e.preventDefault();uploadZone.classList.remove('drag')}));
+uploadZone.addEventListener('drop',e=>{ const f=e.dataTransfer.files[0]; if(f) loadFile(f); });
+document.getElementById('preview-clear').addEventListener('click',resetCam);
+
+function loadFile(file){
+  const reader=new FileReader();
+  reader.onload=e=>{
+    currentImage=e.target.result;
+    previewImg.src=currentImage;
+    uploadZone.style.display='none';
+    document.querySelector('.cam-btn').style.display='none';
+    previewSection.style.display='block';
+    document.getElementById('result-area').innerHTML='';
+    document.getElementById('correction-banner').style.display='none';
+  };
+  reader.readAsDataURL(file);
+}
+function resetCam(){
+  currentImage=null; currentResult=null;
+  fileInput.value='';
+  uploadZone.style.display='block';
+  document.querySelector('.cam-btn').style.display='inline-flex';
+  previewSection.style.display='none';
+  document.getElementById('result-area').innerHTML='';
+  document.getElementById('correction-banner').style.display='none';
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// ANALYZE
+// ═══════════════════════════════════════════════════════════════════
+document.getElementById('analyze-btn').addEventListener('click', analyze);
+
+async function analyze(){
+  if(!currentImage) return;
+  const btn=document.getElementById('analyze-btn');
+  btn.disabled=true;
+  btn.innerHTML='<span class="spin">⟳</span> Анализирую...';
+  document.getElementById('result-area').innerHTML='';
+
+  const [header,b64]=currentImage.split(',');
+  const mediaType=header.match(/:(.*?);/)[1];
+
+  // Build correction context from partial food name (empty at first)
+  const corrCtx = buildCorrectionContext('');
+
+  const system=`Ты — профессиональный нутрициолог с опытом работы в спортивном питании.
+Анализируешь фотографии еды и напитков максимально точно.
+Учитывай размер порции по тарелке/стакану, плотность продуктов.
+Отвечай ТОЛЬКО валидным JSON без markdown, без пояснений, без \`\`\`.
+
+JSON формат:
+{
+  "name": "Название блюда (кратко, по-русски)",
+  "description": "Что видишь: состав, способ приготовления (1-2 предложения)",
+  "weight_g": число (вес твёрдой пищи в граммах, 0 если только напиток),
+  "liquid_ml": число (объём жидкости в мл, 0 если нет),
+  "calories": число (ккал),
+  "protein_g": число (белки г),
+  "fat_g": число (жиры г),
+  "carbs_g": число (углеводы г),
+  "confidence": "high"|"medium"|"low",
+  "notes": "Замечания или неопределённости"
+}${corrCtx}`;
+
+  try{
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system,
+        messages:[{
+          role:'user',
+          content:[
+            {type:'image',source:{type:'base64',media_type:mediaType,data:b64}},
+            {type:'text',text:'Проанализируй блюдо/напиток на фото. Верни только JSON.'}
+          ]
+        }]
+      })
+    });
+    const data=await resp.json();
+    if(data.error) throw new Error(data.error.message);
+    const raw=data.content.find(b=>b.type==='text')?.text||'{}';
+    const cleaned=raw.replace(/```json|```/g,'').trim();
+    currentResult=JSON.parse(cleaned);
+
+    // Show correction banner if we have similar past corrections
+    const similar=findSimilarCorrections(currentResult.name);
+    if(similar.length){
+      const banner=document.getElementById('correction-banner');
+      banner.style.display='block';
+      banner.textContent=`🧠 AI учёл ${similar.length} твоих исправлений для похожих блюд`;
+    }
+
+    renderResult(currentResult);
+  }catch(err){
+    document.getElementById('result-area').innerHTML=
+      `<div class="error-box">⚠ Ошибка: ${err.message}<br>Попробуй ещё раз с более чётким фото.</div>`;
+  }
+  btn.disabled=false;
+  btn.innerHTML='<span>🔍</span> Анализировать';
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// RENDER RESULT
+// ═══════════════════════════════════════════════════════════════════
+function renderResult(r){
+  const maxM=Math.max(r.protein_g,r.fat_g,r.carbs_g,1);
+  const confCls=r.confidence==='high'?'conf-high':r.confidence==='medium'?'conf-med':'conf-low';
+  const confTxt=r.confidence==='high'?'● Высокая точность':r.confidence==='medium'?'● Средняя':'● Низкая точность';
+
+  const wRow=r.weight_g>0?`<div class="info-row weight"><span class="info-ico">⚖</span><span class="info-text">Вес порции</span><span class="info-val">${r.weight_g} г</span></div>`:'';
+  const lRow=r.liquid_ml>0?`<div class="info-row liquid"><span class="info-ico">💧</span><span class="info-text">Объём жидкости</span><span class="info-val">${r.liquid_ml} мл</span></div>`:'';
+
+  document.getElementById('result-area').innerHTML=`
+  <div class="result-card">
+    <div class="result-head">
+      <div class="result-name">${r.name}</div>
+      <div class="result-desc">${r.description}</div>
+      <span class="conf-badge ${confCls}">${confTxt}</span>
+    </div>
+    ${wRow}${lRow}
+    <div class="stat-rows">
+      <div class="stat-box kcal"><div class="stat-label">Калории</div><div class="stat-val">${r.calories}<span class="stat-unit"> ккал</span></div></div>
+      <div class="stat-box prot"><div class="stat-label">Белки</div><div class="stat-val">${r.protein_g}<span class="stat-unit"> г</span></div></div>
+      <div class="stat-box fat"><div class="stat-label">Жиры</div><div class="stat-val">${r.fat_g}<span class="stat-unit"> г</span></div></div>
+      <div class="stat-box carb"><div class="stat-label">Углеводы</div><div class="stat-val">${r.carbs_g}<span class="stat-unit"> г</span></div></div>
+    </div>
+    <div class="bars">
+      <div class="bar-row"><span class="bar-lbl">Белки</span><div class="bar-track"><div class="bar-fill p" style="width:${(r.protein_g/maxM*100).toFixed(0)}%"></div></div><span class="bar-num">${r.protein_g}г</span></div>
+      <div class="bar-row"><span class="bar-lbl">Жиры</span><div class="bar-track"><div class="bar-fill f" style="width:${(r.fat_g/maxM*100).toFixed(0)}%"></div></div><span class="bar-num">${r.fat_g}г</span></div>
+      <div class="bar-row"><span class="bar-lbl">Углеводы</span><div class="bar-track"><div class="bar-fill c" style="width:${(r.carbs_g/maxM*100).toFixed(0)}%"></div></div><span class="bar-num">${r.carbs_g}г</span></div>
+    </div>
+    ${r.notes?`<div class="result-notes">💬 ${r.notes}</div>`:''}
+    <button class="edit-btn" onclick="openEdit(null)">✏ Исправить · обучить AI</button>
+    <button class="add-btn" onclick="addMeal()">+ Добавить в дневник</button>
+    <div class="disclaimer">Оценка приблизительна. Не является медицинским советом.</div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// ADD MEAL TO DIARY
+// ═══════════════════════════════════════════════════════════════════
+async function addMeal(){
+  if(!currentResult) return;
+  const meal={
+    id:'meal_'+Date.now(),
+    date: new Date().toISOString(),
+    thumb: currentImage,
+    name: currentResult.name,
+    calories: currentResult.calories,
+    protein_g: currentResult.protein_g,
+    fat_g: currentResult.fat_g,
+    carbs_g: currentResult.carbs_g,
+    weight_g: currentResult.weight_g,
+    liquid_ml: currentResult.liquid_ml,
+    notes: currentResult.notes||'',
+    edited: false
+  };
+  await dbPut('meals',meal);
+  meals.push(meal);
+  renderDiary();
+  toast('✓ Добавлено в дневник');
+  resetCam();
+  showScreen('diary',document.querySelector('[data-screen="diary"]'));
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// EDIT MODAL
+// ═══════════════════════════════════════════════════════════════════
+function openEdit(mealId){
+  editingMealId=mealId;
+  const r = mealId ? meals.find(m=>m.id===mealId) : currentResult;
+  if(!r) return;
+  document.getElementById('e-name').value=r.name||'';
+  document.getElementById('e-cal').value=r.calories||0;
+  document.getElementById('e-weight').value=r.weight_g||0;
+  document.getElementById('e-prot').value=r.protein_g||0;
+  document.getElementById('e-fat').value=r.fat_g||0;
+  document.getElementById('e-carb').value=r.carbs_g||0;
+  document.getElementById('e-liq').value=r.liquid_ml||0;
+  document.getElementById('e-note').value=r.notes||'';
+  document.getElementById('edit-modal').classList.add('open');
+}
+function closeEdit(){
+  document.getElementById('edit-modal').classList.remove('open');
+  editingMealId=null;
+}
+async function saveEdit(){
+  const corrected={
+    name:     document.getElementById('e-name').value.trim()||'Блюдо',
+    calories: +document.getElementById('e-cal').value||0,
+    weight_g: +document.getElementById('e-weight').value||0,
+    protein_g:+document.getElementById('e-prot').value||0,
+    fat_g:    +document.getElementById('e-fat').value||0,
+    carbs_g:  +document.getElementById('e-carb').value||0,
+    liquid_ml:+document.getElementById('e-liq').value||0,
+    notes:    document.getElementById('e-note').value.trim()
+  };
+
+  if(editingMealId){
+    // Editing existing diary meal
+    const meal=meals.find(m=>m.id===editingMealId);
+    if(meal){
+      const original={...meal, protein_g:meal.protein_g, fat_g:meal.fat_g, carbs_g:meal.carbs_g};
+      Object.assign(meal,corrected,{edited:true});
+      await dbPut('meals',meal);
+      const learned=await saveCorrection(original,corrected);
+      renderDiary();
+      renderHistory();
+      updateSettingsUI();
+      toast(learned?'✓ Сохранено · AI запомнил исправление 🧠':'✓ Сохранено');
+    }
+  } else {
+    // Editing AI result before saving
+    const original=currentResult;
+    currentResult=corrected;
+    renderResult(corrected);
+    const learned=await saveCorrection(original,corrected);
+    renderHistory();
+    updateSettingsUI();
+    toast(learned?'✓ AI запомнил исправление 🧠':'✓ Обновлено');
+  }
+  closeEdit();
+}
+// Close on backdrop tap
+document.getElementById('edit-modal').addEventListener('click',e=>{
+  if(e.target===document.getElementById('edit-modal')) closeEdit();
+});
+
+// ═══════════════════════════════════════════════════════════════════
+// DIARY RENDER
+// ═══════════════════════════════════════════════════════════════════
+function getDailyTotals(){
+  return meals.reduce((a,m)=>({
+    cal:a.cal+(m.calories||0),
+    p:a.p+(m.protein_g||0),
+    f:a.f+(m.fat_g||0),
+    c:a.c+(m.carbs_g||0),
+    w:a.w+(m.liquid_ml||0)
+  }),{cal:0,p:0,f:0,c:0,w:0});
+}
+function renderDiary(){
+  const t=getDailyTotals();
+  document.getElementById('t-cal').textContent=Math.round(t.cal);
+  document.getElementById('t-p').textContent=t.p.toFixed(1)+' г';
+  document.getElementById('t-f').textContent=t.f.toFixed(1)+' г';
+  document.getElementById('t-c').textContent=t.c.toFixed(1)+' г';
+  document.getElementById('t-w').textContent=t.w+' мл';
+  document.getElementById('t-w-label').textContent=`${t.w} / ${goals.water} мл`;
+  document.getElementById('t-w-bar').style.width=Math.min(100,(t.w/goals.water*100)).toFixed(0)+'%';
+
+  const list=document.getElementById('meal-list');
+  if(!meals.length){
+    list.innerHTML=`<div class="empty"><div class="empty-ico">🍽</div><div class="empty-text">Пока нет приёмов пищи<br>Сфотографируй еду и добавь её сюда</div></div>`;
+    return;
+  }
+  list.innerHTML=[...meals].reverse().map(m=>`
+    <div class="meal-item">
+      ${m.thumb?`<img class="meal-thumb" src="${m.thumb}" alt="">`:''}
+      <div class="meal-info">
+        <div class="meal-name">${m.name}</div>
+        <div class="meal-time">${new Date(m.date).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</div>
+        <div class="pills">
+          <span class="pill k">${m.calories} ккал</span>
+          <span class="pill p">Б ${m.protein_g}г</span>
+          <span class="pill f">Ж ${m.fat_g}г</span>
+          <span class="pill c">У ${m.carbs_g}г</span>
+          ${m.liquid_ml>0?`<span class="pill w">💧${m.liquid_ml}мл</span>`:''}
+          ${m.edited?`<span class="pill edited">исправлено</span>`:''}
+        </div>
+      </div>
+      <button class="meal-del" onclick="deleteMeal('${m.id}')">🗑</button>
+      <button style="position:absolute;bottom:10px;right:10px;background:none;border:none;color:var(--muted);font-size:13px;cursor:pointer;font-family:Inter,sans-serif;" onclick="openEdit('${m.id}')">✏</button>
+    </div>`).join('');
+}
+async function deleteMeal(id){
+  await dbDelete('meals',id);
+  meals=meals.filter(m=>m.id!==id);
+  renderDiary();
+  toast('Удалено');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// HISTORY RENDER
+// ═══════════════════════════════════════════════════════════════════
+function renderHistory(){
+  const list=document.getElementById('corr-list');
+  if(!corrections.length){
+    list.innerHTML=`<div class="empty"><div class="empty-ico">🧠</div><div class="empty-text">Ещё нет исправлений<br>Исправляй значения AI — он запомнит<br>и будет точнее с каждым разом</div></div>`;
+    return;
+  }
+  list.innerHTML=[...corrections].sort((a,b)=>b.timestamp-a.timestamp).map(c=>`
+    <div class="corr-card">
+      <div class="corr-food">${c.food_name}</div>
+      <span class="corr-badge">🧠 Запомнено</span>
+      <div class="corr-compare">
+        <div class="corr-old">${c.original.calories} ккал · Б${c.original.protein} Ж${c.original.fat} У${c.original.carbs}</div>
+        <div class="corr-arrow">→</div>
+        <div class="corr-new">${c.corrected.calories} ккал · Б${c.corrected.protein} Ж${c.corrected.fat} У${c.corrected.carbs}</div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:6px">${new Date(c.timestamp).toLocaleDateString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</div>
+    </div>`).join('');
+}
+function updateSettingsUI(){
+  document.getElementById('corr-count').textContent=corrections.length+' правил обучения';
+  document.getElementById('meal-count').textContent=meals.length+' приёмов';
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SETTINGS ACTIONS
+// ═══════════════════════════════════════════════════════════════════
+async function clearCorrections(){
+  if(!confirm('Очистить все исправления и сбросить обучение AI?')) return;
+  await dbClearStore('corrections');
+  corrections=[];
+  renderHistory();
+  updateSettingsUI();
+  toast('Обучение сброшено');
+}
+async function clearToday(){
+  if(!confirm('Удалить все приёмы пищи за сегодня?')) return;
+  const toDelete=meals.map(m=>m.id);
+  for(const id of toDelete) await dbDelete('meals',id);
+  meals=[];
+  renderDiary();
+  updateSettingsUI();
+  toast('Дневник очищен');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════════════════
+function showScreen(name,btn){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  if(name==='diary') renderDiary();
+  if(name==='hist') renderHistory();
+  if(name==='set') updateSettingsUI();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════════════════
+let toastTimer=null;
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// START
+// ═══════════════════════════════════════════════════════════════════
+init().catch(console.error);
+</script>
+</body>
+</html>
